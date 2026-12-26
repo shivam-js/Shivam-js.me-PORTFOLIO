@@ -43,4 +43,4 @@ npm run typecheck
 npm run build
 ```
 
-© 2026 Shivam Prasad.
+© 2027 Shivam Prasad.
