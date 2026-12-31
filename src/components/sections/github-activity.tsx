@@ -15,6 +15,40 @@ const LEVEL_CLASSES: Record<0 | 1 | 2 | 3 | 4, string> = {
 };
 
 const DAY_LABELS = ["", "Mon", "", "Wed", "", "Fri", ""];
+const MONTH_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function formatRangeLabel(weeks: (ContributionDay | null)[][]): string | null {
+  const days = weeks
+    .flat()
+    .filter((d): d is ContributionDay => d !== null)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  if (days.length === 0) return null;
+  const first = days[0].date;
+  const last = days[days.length - 1].date;
+  const startYear = first.slice(0, 4);
+  const endYear = last.slice(0, 4);
+  const startMonth = MONTH_SHORT[Number.parseInt(first.slice(5, 7), 10) - 1];
+  const endMonth = MONTH_SHORT[Number.parseInt(last.slice(5, 7), 10) - 1];
+
+  if (!startMonth || !endMonth) return endYear;
+  return startYear === endYear
+    ? `${startMonth} – ${endMonth} ${endYear}`
+    : `${startMonth} ${startYear} – ${endMonth} ${endYear}`;
+}
 
 export function GitHubActivity({ data }: { data: GitHubContributionsData }) {
   const [selectedDay, setSelectedDay] = useState<ContributionDay | null>(null);
@@ -30,6 +64,8 @@ export function GitHubActivity({ data }: { data: GitHubContributionsData }) {
   }, [data.weeks.length]);
 
   if (data.weeks.length === 0) return null;
+
+  const dateRange = formatRangeLabel(data.weeks);
 
   const summaryStats = [
     { label: "Last 12 mo", value: data.total.toLocaleString() },
@@ -73,11 +109,16 @@ export function GitHubActivity({ data }: { data: GitHubContributionsData }) {
         >
           {/* Header: live heading + compact metrics */}
           <div className="flex flex-col gap-4 border-b border-border pb-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="h-2 w-2 shrink-0 rounded-full bg-[#26a641] dark:bg-[#39d353] animate-subtle-pulse" />
               <p className="font-mono text-xs font-medium text-ink sm:text-sm">
                 {data.heading}
               </p>
+              {dateRange && (
+                <span className="rounded-md border border-border bg-canvas px-2 py-0.5 font-mono text-[10px] tracking-wide text-muted">
+                  {dateRange}
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-5">
