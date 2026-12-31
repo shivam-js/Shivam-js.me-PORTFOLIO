@@ -3,11 +3,25 @@
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowRight, Play, Search } from "lucide-react";
-import { profile } from "@/lib/data";
+import { certifications, profile, projects } from "@/lib/data";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-export function Hero() {
+export function Hero({ publicRepos }: { publicRepos: number }) {
+  const stats = [
+    {
+      value: String(projects.length).padStart(2, "0"),
+      label: "Flagship AI + SDE systems",
+    },
+    {
+      value: String(publicRepos),
+      label: "Public GitHub repositories",
+    },
+    {
+      value: String(certifications.length).padStart(2, "0"),
+      label: "Verified industry certs",
+    },
+  ];
   const triggerIntro = () => {
     window.dispatchEvent(new CustomEvent("shivam:replay-intro"));
   };
@@ -144,7 +158,7 @@ export function Hero() {
             transition={{ duration: 0.6, delay: 0.28 }}
             className="mt-14 grid max-w-lg grid-cols-3 gap-6 border-t border-border pt-6"
           >
-            {profile.stats.map((stat) => (
+            {stats.map((stat) => (
               <div key={stat.label}>
                 <div className="font-mono text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
                   {stat.value}

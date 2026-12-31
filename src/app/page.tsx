@@ -6,13 +6,18 @@ import { Skills } from "@/components/sections/skills";
 import { Credentials } from "@/components/sections/credentials";
 import { Contact } from "@/components/sections/contact";
 import { Footer } from "@/components/layout/footer";
+import { getGitHubStats } from "@/lib/github";
 
-export default function HomePage() {
+export const revalidate = 180;
+
+export default async function HomePage() {
+  const { publicRepos } = await getGitHubStats();
+
   return (
     <>
       <IntroSequence />
       <main>
-        <Hero />
+        <Hero publicRepos={publicRepos} />
         <About />
         <Projects />
         <Skills />

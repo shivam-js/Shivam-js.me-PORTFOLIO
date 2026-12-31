@@ -57,7 +57,7 @@ export interface CertificationItem {
   verifyUrl?: string;
 }
 
-export const SITE_URL = "https://me-shivam-thisside.vercel.app";
+export const SITE_URL = "https://shivam-js.me";
 
 export const profile = {
   name: "Shivam Prasad",
@@ -84,11 +84,6 @@ export const profile = {
   githubUrl: "https://github.com/shivam-js",
   linkedinUrl: "https://www.linkedin.com/in/shivamprasad2026",
   avatarUrl: "/images/profile.jpg",
-  stats: [
-    { value: "07", label: "Flagship AI + SDE systems" },
-    { value: "17+", label: "Public GitHub repositories" },
-    { value: "12", label: "Verified industry certs" },
-  ],
 };
 
 export const about = {
