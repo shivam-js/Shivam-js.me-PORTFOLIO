@@ -15,20 +15,6 @@ const LEVEL_CLASSES: Record<0 | 1 | 2 | 3 | 4, string> = {
 };
 
 const DAY_LABELS = ["", "Mon", "", "Wed", "", "Fri", ""];
-const MONTH_SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
 
 function formatRangeLabel(weeks: (ContributionDay | null)[][]): string | null {
   const days = weeks
@@ -37,17 +23,10 @@ function formatRangeLabel(weeks: (ContributionDay | null)[][]): string | null {
     .sort((a, b) => a.date.localeCompare(b.date));
 
   if (days.length === 0) return null;
-  const first = days[0].date;
-  const last = days[days.length - 1].date;
-  const startYear = first.slice(0, 4);
-  const endYear = last.slice(0, 4);
-  const startMonth = MONTH_SHORT[Number.parseInt(first.slice(5, 7), 10) - 1];
-  const endMonth = MONTH_SHORT[Number.parseInt(last.slice(5, 7), 10) - 1];
+  const startYear = days[0].date.slice(0, 4);
+  const endYear = days[days.length - 1].date.slice(0, 4);
 
-  if (!startMonth || !endMonth) return endYear;
-  return startYear === endYear
-    ? `${startMonth} – ${endMonth} ${endYear}`
-    : `${startMonth} ${startYear} – ${endMonth} ${endYear}`;
+  return startYear === endYear ? endYear : `${startYear} – ${endYear}`;
 }
 
 export function GitHubActivity({ data }: { data: GitHubContributionsData }) {
