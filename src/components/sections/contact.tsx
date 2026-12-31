@@ -52,7 +52,7 @@ export function Contact() {
         <div className="grid gap-12 lg:grid-cols-[1fr_1.15fr] lg:items-start">
           {/* Left column */}
           <div>
-            <p className="eyebrow mb-4">05 — Contact</p>
+            <p className="eyebrow mb-4">06 — Contact</p>
             <h2 className="text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl">
               Let&apos;s build something high-impact together.
             </h2>
