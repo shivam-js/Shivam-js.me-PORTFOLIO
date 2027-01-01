@@ -26,7 +26,7 @@ export default async function HomePage() {
         <Projects />
         <Skills />
         <Credentials />
-        <GitHubActivity data={contributions} />
+        <GitHubActivity yearsData={contributions} />
         <Contact />
       </main>
       <Footer />

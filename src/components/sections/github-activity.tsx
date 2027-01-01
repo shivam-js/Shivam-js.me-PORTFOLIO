@@ -16,42 +16,48 @@ const LEVEL_CLASSES: Record<0 | 1 | 2 | 3 | 4, string> = {
 
 const DAY_LABELS = ["", "Mon", "", "Wed", "", "Fri", ""];
 
-function getLatestYear(weeks: (ContributionDay | null)[][]): string {
-  const days = weeks
-    .flat()
-    .filter((d): d is ContributionDay => d !== null)
-    .sort((a, b) => a.date.localeCompare(b.date));
-
-  if (days.length > 0) {
-    return days[days.length - 1].date.slice(0, 4);
-  }
-  return String(new Date().getFullYear());
-}
-
-export function GitHubActivity({ data }: { data: GitHubContributionsData }) {
-  const [selectedDay, setSelectedDay] = useState<ContributionDay | null>(null);
-  const [currentYear, setCurrentYear] = useState<string>(() =>
-    getLatestYear(data.weeks)
+export function GitHubActivity({
+  yearsData,
+}: {
+  yearsData: GitHubContributionsData[];
+}) {
+  const [selectedYear, setSelectedYear] = useState<number>(
+    yearsData[0]?.year ?? new Date().getFullYear()
   );
+  const [selectedDay, setSelectedDay] = useState<ContributionDay | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setCurrentYear(String(new Date().getFullYear()));
-  }, []);
+  const data =
+    yearsData.find((entry) => entry.year === selectedYear) ?? yearsData[0];
 
-  // On narrow screens, start scrolled to the most recent month so latest activity is visible immediately
+  // On narrow screens, scroll directly to the latest active contribution column so real dots are visible immediately
   useEffect(() => {
     const el = scrollContainerRef.current;
-    if (!el) return;
-    if (el.scrollWidth > el.clientWidth) {
-      el.scrollLeft = el.scrollWidth;
-    }
-  }, [data.weeks.length]);
+    if (!el || !data) return;
+    if (el.scrollWidth <= el.clientWidth) return;
 
-  if (data.weeks.length === 0) return null;
+    let lastActiveCol = -1;
+    for (let col = data.weeks.length - 1; col >= 0; col--) {
+      if (data.weeks[col].some((d) => d && (d.count > 0 || d.level > 0))) {
+        lastActiveCol = col;
+        break;
+      }
+    }
+
+    if (lastActiveCol <= 6) {
+      el.scrollLeft = 0;
+    } else if (lastActiveCol >= data.weeks.length - 8) {
+      el.scrollLeft = el.scrollWidth;
+    } else {
+      const approxPerCol = el.scrollWidth / data.weeks.length;
+      el.scrollLeft = Math.max(0, lastActiveCol * approxPerCol - el.clientWidth / 2);
+    }
+  }, [data]);
+
+  if (!data || data.weeks.length === 0) return null;
 
   const summaryStats = [
-    { label: "Last 12 mo", value: data.total.toLocaleString() },
+    { label: `Total ${data.year}`, value: data.total.toLocaleString() },
     { label: "Active days", value: String(data.activeDays) },
     { label: "Best streak", value: `${data.longestStreak}d` },
     { label: "Current streak", value: `${data.currentStreak}d` },
@@ -67,20 +73,54 @@ export function GitHubActivity({ data }: { data: GitHubContributionsData }) {
               GitHub Contributions
             </h2>
             <p className="mt-2.5 max-w-xl text-sm text-muted">
-              Synced directly from my live GitHub contribution graph — showing every public commit, PR, and repository milestone in real time.
+              Synced directly from my live GitHub calendar — showing exact annual commits, PRs, and repository activity in real time.
             </p>
           </div>
 
-          <a
-            href={`https://github.com/${data.username}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-fit items-center gap-2 rounded-md border border-border bg-surface px-3.5 py-2 font-mono text-xs text-ink transition-colors hover:border-accent/40 hover:text-accent"
-          >
-            <FaGithub className="h-3.5 w-3.5" />
-            @{data.username}
-            <ArrowUpRight className="h-3.5 w-3.5 text-muted" />
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Year switcher matching GitHub's exact calendar tabs */}
+            {yearsData.length > 1 && (
+              <div
+                role="tablist"
+                aria-label="Contribution year"
+                className="inline-flex items-center rounded-md border border-border bg-surface p-0.5"
+              >
+                {yearsData.map((entry) => {
+                  const active = entry.year === data.year;
+                  return (
+                    <button
+                      key={entry.year}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => {
+                        setSelectedYear(entry.year);
+                        setSelectedDay(null);
+                      }}
+                      className={`rounded px-2.5 py-1 font-mono text-xs transition-colors ${
+                        active
+                          ? "bg-accent text-accent-foreground font-medium"
+                          : "text-muted hover:text-ink"
+                      }`}
+                    >
+                      {entry.year}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <a
+              href={`https://github.com/${data.username}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-fit items-center gap-2 rounded-md border border-border bg-surface px-3.5 py-2 font-mono text-xs text-ink transition-colors hover:border-accent/40 hover:text-accent"
+            >
+              <FaGithub className="h-3.5 w-3.5" />
+              @{data.username}
+              <ArrowUpRight className="h-3.5 w-3.5 text-muted" />
+            </a>
+          </div>
         </div>
 
         <motion.div
@@ -90,16 +130,13 @@ export function GitHubActivity({ data }: { data: GitHubContributionsData }) {
           transition={{ duration: 0.45 }}
           className="mt-10 rounded-xl border border-border bg-surface p-4 sm:p-6"
         >
-          {/* Header: live heading + compact metrics */}
+          {/* Header: exact calendar-year heading + compact metrics */}
           <div className="flex flex-col gap-4 border-b border-border pb-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="h-2 w-2 shrink-0 rounded-full bg-[#26a641] dark:bg-[#39d353] animate-subtle-pulse" />
               <p className="font-mono text-xs font-medium text-ink sm:text-sm">
                 {data.heading}
               </p>
-              <span className="rounded-md border border-border bg-canvas px-2 py-0.5 font-mono text-[10px] tracking-wide text-muted">
-                {currentYear}
-              </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-5">

@@ -16,6 +16,7 @@ export interface ContributionDay {
 
 export interface GitHubContributionsData {
   username: string;
+  year: number;
   heading: string;
   total: number;
   activeDays: number;
@@ -98,13 +99,17 @@ function parseTooltipCount(tooltip: string): number {
 }
 
 /**
- * Fetches the exact public contribution graph directly from GitHub's profile contributions endpoint.
+ * Fetches the exact calendar-year public contribution graph directly from GitHub
+ * (e.g. ?from=2027-01-01&to=2027-12-31).
  * Zero API keys required, 100% faithful to github.com/shivam-js, cached via 3-minute ISR.
  */
-export async function getGitHubContributions(): Promise<GitHubContributionsData> {
+export async function getGitHubContributionsForYear(
+  year: number
+): Promise<GitHubContributionsData> {
   const empty: GitHubContributionsData = {
     username: GITHUB_USERNAME,
-    heading: "Contribution activity unavailable",
+    year,
+    heading: `Contributions in ${year}`,
     total: 0,
     activeDays: 0,
     longestStreak: 0,
@@ -116,7 +121,7 @@ export async function getGitHubContributions(): Promise<GitHubContributionsData>
 
   try {
     const res = await fetch(
-      `https://github.com/users/${GITHUB_USERNAME}/contributions`,
+      `https://github.com/users/${GITHUB_USERNAME}/contributions?from=${year}-01-01&to=${year}-12-31`,
       {
         headers: {
           "User-Agent": "shivam-js-portfolio",
@@ -129,11 +134,11 @@ export async function getGitHubContributions(): Promise<GitHubContributionsData>
     if (!res.ok) return empty;
     const html = await res.text();
 
-    // Extract heading e.g. "320 contributions in the last year"
+    // Extract heading e.g. "2 contributions in 2027"
     const h2Match = html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
     const heading = h2Match
       ? h2Match[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()
-      : "GitHub contributions in the last year";
+      : `Contributions in ${year}`;
 
     // Build tooltip lookup map: elementId -> tooltip text
     const tooltipMap = new Map<string, string>();
@@ -216,13 +221,15 @@ export async function getGitHubContributions(): Promise<GitHubContributionsData>
       }
     }
 
-    // Current streak: walk backward from the latest day (allow today/latest cell to be 0)
+    // Current streak: walk backward from the latest day that has occurred (<= today)
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const pastDays = ordered.filter((d) => d.date <= todayStr);
     let currentStreak = 0;
-    let idx = ordered.length - 1;
-    if (idx >= 0 && ordered[idx].count === 0 && ordered[idx].level === 0) {
+    let idx = pastDays.length - 1;
+    if (idx >= 0 && pastDays[idx].count === 0 && pastDays[idx].level === 0) {
       idx -= 1;
     }
-    while (idx >= 0 && (ordered[idx].count > 0 || ordered[idx].level > 0)) {
+    while (idx >= 0 && (pastDays[idx].count > 0 || pastDays[idx].level > 0)) {
       currentStreak += 1;
       idx -= 1;
     }
@@ -235,7 +242,6 @@ export async function getGitHubContributions(): Promise<GitHubContributionsData>
       if (!firstDay) continue;
       const month = Number.parseInt(firstDay.date.slice(5, 7), 10) - 1;
       if (month !== lastMonth) {
-        // Avoid crowded label on column 0 if next column switches month immediately
         if (col === 0 && weeks.length > 1) {
           const secondColDay = weeks[1]?.find((d) => d !== null);
           const secondMonth = secondColDay
@@ -253,6 +259,7 @@ export async function getGitHubContributions(): Promise<GitHubContributionsData>
 
     return {
       username: GITHUB_USERNAME,
+      year,
       heading,
       total,
       activeDays,
@@ -265,4 +272,21 @@ export async function getGitHubContributions(): Promise<GitHubContributionsData>
   } catch {
     return empty;
   }
+}
+
+/**
+ * Fetches the current calendar year + previous year in parallel.
+ * Automatically rolls over when the calendar year changes.
+ */
+export async function getGitHubContributions(): Promise<GitHubContributionsData[]> {
+  const currentYear = new Date().getFullYear();
+  const [curr, prev] = await Promise.all([
+    getGitHubContributionsForYear(currentYear),
+    getGitHubContributionsForYear(currentYear - 1),
+  ]);
+
+  const list: GitHubContributionsData[] = [];
+  if (curr.weeks.length > 0) list.push(curr);
+  if (prev.weeks.length > 0 && prev.total > 0) list.push(prev);
+  return list;
 }
