@@ -16,22 +16,28 @@ const LEVEL_CLASSES: Record<0 | 1 | 2 | 3 | 4, string> = {
 
 const DAY_LABELS = ["", "Mon", "", "Wed", "", "Fri", ""];
 
-function formatRangeLabel(weeks: (ContributionDay | null)[][]): string | null {
+function getLatestYear(weeks: (ContributionDay | null)[][]): string {
   const days = weeks
     .flat()
     .filter((d): d is ContributionDay => d !== null)
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  if (days.length === 0) return null;
-  const startYear = days[0].date.slice(0, 4);
-  const endYear = days[days.length - 1].date.slice(0, 4);
-
-  return startYear === endYear ? endYear : `${startYear} – ${endYear}`;
+  if (days.length > 0) {
+    return days[days.length - 1].date.slice(0, 4);
+  }
+  return String(new Date().getFullYear());
 }
 
 export function GitHubActivity({ data }: { data: GitHubContributionsData }) {
   const [selectedDay, setSelectedDay] = useState<ContributionDay | null>(null);
+  const [currentYear, setCurrentYear] = useState<string>(() =>
+    getLatestYear(data.weeks)
+  );
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setCurrentYear(String(new Date().getFullYear()));
+  }, []);
 
   // On narrow screens, start scrolled to the most recent month so latest activity is visible immediately
   useEffect(() => {
@@ -43,8 +49,6 @@ export function GitHubActivity({ data }: { data: GitHubContributionsData }) {
   }, [data.weeks.length]);
 
   if (data.weeks.length === 0) return null;
-
-  const dateRange = formatRangeLabel(data.weeks);
 
   const summaryStats = [
     { label: "Last 12 mo", value: data.total.toLocaleString() },
@@ -93,11 +97,9 @@ export function GitHubActivity({ data }: { data: GitHubContributionsData }) {
               <p className="font-mono text-xs font-medium text-ink sm:text-sm">
                 {data.heading}
               </p>
-              {dateRange && (
-                <span className="rounded-md border border-border bg-canvas px-2 py-0.5 font-mono text-[10px] tracking-wide text-muted">
-                  {dateRange}
-                </span>
-              )}
+              <span className="rounded-md border border-border bg-canvas px-2 py-0.5 font-mono text-[10px] tracking-wide text-muted">
+                {currentYear}
+              </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-5">
